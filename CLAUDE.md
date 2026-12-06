@@ -160,6 +160,9 @@ Liteium's mail hosting billing. Metrics, endpoints and env are in README.
 - Storage is read live from Stalwart on every scrape (`x:Account/query`
   + `get`, paged); nothing is cached.
 - One exporter per Stalwart cluster; counters have a single series.
+- `/metrics` is OpenMetrics (`# EOF`); each sender has a `_created`
+  sample from `sent_recipients.created_at` (first seen), for Prometheus
+  `created-timestamp-zero-ingestion`.
 
 ## Code style
 

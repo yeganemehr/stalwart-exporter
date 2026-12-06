@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('sent_recipients', function (Blueprint $table) {
             $table->string('address')->primary();
             $table->unsignedBigInteger('total');
+            $table->timestamp('created_at');
         });
     }
 

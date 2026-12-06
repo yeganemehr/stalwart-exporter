@@ -27,6 +27,22 @@ class WebhookTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_the_time_a_sender_was_first_seen(): void
+    {
+        $this->travelTo('2026-12-06 10:00:00');
+        $this->postEvents([$this->queued('1', 'alice@example.com', ['bob@gmail.com'])])->assertNoContent();
+
+        $this->travelTo('2026-12-06 11:00:00');
+        $this->postEvents([$this->queued('2', 'alice@example.com', ['bob@gmail.com'])])->assertNoContent();
+
+        $this->assertDatabaseHas('sent_recipients', [
+            'address' => 'alice@example.com',
+            'total' => 2,
+            'created_at' => '2026-12-06 10:00:00',
+        ]);
+    }
+
+    #[Test]
     public function a_retried_batch_is_counted_once(): void
     {
         $events = [$this->queued('1', 'alice@example.com', ['bob@gmail.com'])];

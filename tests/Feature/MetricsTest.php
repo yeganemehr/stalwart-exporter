@@ -47,7 +47,11 @@ class MetricsTest extends TestCase
     #[Test]
     public function it_exports_sent_recipients_and_storage_per_address(): void
     {
-        DB::table('sent_recipients')->insert(['address' => 'alice@example.com', 'total' => 7]);
+        DB::table('sent_recipients')->insert([
+            'address' => 'alice@example.com',
+            'total' => 7,
+            'created_at' => '2026-12-06 10:00:00',
+        ]);
         $this->accounts = [
             ['id' => 'a1', 'emailAddress' => 'Alice@example.com', 'usedDiskQuota' => 1000],
             ['id' => 'a2', 'emailAddress' => 'bob@example.com', 'usedDiskQuota' => 0],
@@ -57,8 +61,11 @@ class MetricsTest extends TestCase
             ->get(route('metrics'))
             ->assertOk();
 
+        $response->assertHeader('Content-Type', 'application/openmetrics-text; version=1.0.0; charset=utf-8');
         $metrics = $response->getContent();
         $this->assertStringContainsString('stalwart_sent_recipients_total{domain="example.com",address="alice@example.com"} 7', $metrics);
+        $this->assertStringContainsString('stalwart_sent_recipients_created{domain="example.com",address="alice@example.com"} 1796551200', $metrics);
+        $this->assertStringEndsWith("# EOF\n", $metrics);
         $this->assertStringContainsString('stalwart_storage_bytes{domain="example.com",account="alice@example.com"} 1000', $metrics);
         $this->assertStringContainsString('stalwart_storage_bytes{domain="example.com",account="bob@example.com"} 0', $metrics);
     }

@@ -12,6 +12,12 @@ Per-domain totals are a `sum by (domain)` away.
 
 Run **one exporter per cluster** so every counter has a single series.
 
+Metrics are served as OpenMetrics, with a `stalwart_sent_recipients_created`
+timestamp per sender. Start Prometheus with
+`--enable-feature=created-timestamp-zero-ingestion` so a sender's first
+recipients are counted: without it, a series that first appears at `3`
+loses those 3 in `increase()`.
+
 ## Endpoints
 
 - `POST /webhook`: Stalwart webhook target. Requests must carry

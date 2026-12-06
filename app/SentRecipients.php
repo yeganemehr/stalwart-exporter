@@ -11,9 +11,11 @@ readonly class SentRecipients
      */
     public function add(array $counts): void
     {
+        $now = now();
+
         foreach ($counts as $address => $count) {
             DB::table('sent_recipients')->upsert(
-                ['address' => $address, 'total' => $count],
+                ['address' => $address, 'total' => $count, 'created_at' => $now],
                 ['address'],
                 ['total' => DB::raw('total + excluded.total')],
             );
@@ -21,12 +23,12 @@ readonly class SentRecipients
     }
 
     /**
-     * @return array<string,int> total recipients, keyed by sender address
+     * @return list<object{address: string, total: int, created_at: string}>
      */
     public function all(): array
     {
         return DB::table('sent_recipients')
-            ->pluck('total', 'address')
+            ->get()
             ->all();
     }
 }

@@ -7,6 +7,7 @@ use App\StalwartClient;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use SensitiveParameter;
 
@@ -25,21 +26,27 @@ readonly class MetricsController
         $this->ensureAuthorized($request);
 
         $lines = [
-            '# HELP stalwart_sent_recipients_total Recipients of authenticated messages queued, by sender address.',
-            '# TYPE stalwart_sent_recipients_total counter',
+            '# TYPE stalwart_sent_recipients counter',
+            '# HELP stalwart_sent_recipients Recipients of authenticated messages queued, by sender address.',
         ];
-        foreach ($this->sentRecipients->all() as $address => $total) {
-            $lines[] = $this->sample('stalwart_sent_recipients_total', 'address', $address, $total);
+        foreach ($this->sentRecipients->all() as $sender) {
+            $labels = $this->labels('address', $sender->address);
+            $createdAt = Carbon::parse($sender->created_at)->getTimestamp();
+            $lines[] = 'stalwart_sent_recipients_total'.$labels.' '.$sender->total;
+            $lines[] = 'stalwart_sent_recipients_created'.$labels.' '.$createdAt;
         }
 
-        $lines[] = '# HELP stalwart_storage_bytes Disk space used by each account.';
         $lines[] = '# TYPE stalwart_storage_bytes gauge';
+        $lines[] = '# HELP stalwart_storage_bytes Disk space used by each account.';
         foreach ($this->stalwart->storagePerAccount() as $account => $bytes) {
-            $lines[] = $this->sample('stalwart_storage_bytes', 'account', $account, $bytes);
+            $labels = $this->labels('account', $account);
+            $lines[] = 'stalwart_storage_bytes'.$labels.' '.$bytes;
         }
+
+        $lines[] = '# EOF';
 
         return response(implode("\n", $lines)."\n")
-            ->header('Content-Type', 'text/plain; version=0.0.4');
+            ->header('Content-Type', 'application/openmetrics-text; version=1.0.0; charset=utf-8');
     }
 
     private function ensureAuthorized(Request $request): void
@@ -53,12 +60,12 @@ readonly class MetricsController
         abort_unless(hash_equals($this->token, $token), 401);
     }
 
-    private function sample(string $metric, string $addressLabel, string $address, int $value): string
+    private function labels(string $addressLabel, string $address): string
     {
         $domain = $this->escape(Str::afterLast($address, '@'));
         $address = $this->escape($address);
 
-        return "{$metric}{domain=\"{$domain}\",{$addressLabel}=\"{$address}\"} {$value}";
+        return "{domain=\"{$domain}\",{$addressLabel}=\"{$address}\"}";
     }
 
     private function escape(string $labelValue): string
